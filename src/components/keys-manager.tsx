@@ -7,8 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { APIKeys, getAPIKeys, setAPIKeys } from '@/lib/api-keys'
 import { Textarea } from '@/components/ui/textarea'
-import { X, KeyRound, ExternalLink, Webhook, Briefcase, Upload } from 'lucide-react'
-import { SiGooglegemini, SiNvidia, SiOpenai } from 'react-icons/si'
+import { X, KeyRound, ExternalLink, Webhook, Briefcase, Upload, GitBranch, Database } from 'lucide-react'
+import { SiGooglegemini, SiNvidia, SiOpenai, SiGithub, SiNotion } from 'react-icons/si'
 
 interface KeysManagerProps {
   isOpen: boolean
@@ -45,6 +45,26 @@ export function KeysManager({ isOpen, onClose, onSave }: KeysManagerProps) {
               text: keys.resume.text.trim(),
               fileName: keys.resume.fileName,
               targetRole: keys.resume.targetRole?.trim() || undefined,
+            }
+          : undefined,
+        github:
+          keys.github?.token?.trim() || keys.github?.defaultRepo?.trim() || keys.github?.watchedRepos?.trim()
+            ? {
+                token: keys.github?.token?.trim() || undefined,
+                defaultRepo: keys.github?.defaultRepo?.trim() || undefined,
+                watchedRepos: keys.github?.watchedRepos?.trim() || undefined,
+              }
+            : undefined,
+        notion:
+          keys.notion?.token?.trim() || keys.notion?.databaseId?.trim()
+            ? {
+                token: keys.notion?.token?.trim() || undefined,
+                databaseId: keys.notion?.databaseId?.trim() || undefined,
+              }
+            : undefined,
+        autopilot: keys.autopilot?.targetBoards?.trim()
+          ? {
+              targetBoards: keys.autopilot.targetBoards.trim(),
             }
           : undefined,
       }
@@ -84,6 +104,36 @@ export function KeysManager({ isOpen, onClose, onSave }: KeysManagerProps) {
         text: prev.resume?.text || '',
         ...prev.resume,
         ...patch,
+      }
+    }))
+  }
+
+  const updateGithub = (patch: { token?: string; defaultRepo?: string; watchedRepos?: string }) => {
+    setKeys(prev => ({
+      ...prev,
+      github: {
+        ...prev.github,
+        ...patch,
+      }
+    }))
+  }
+
+  const updateNotion = (patch: { token?: string; databaseId?: string }) => {
+    setKeys(prev => ({
+      ...prev,
+      notion: {
+        ...prev.notion,
+        ...patch,
+      }
+    }))
+  }
+
+  const updateTargetBoards = (value: string) => {
+    setKeys(prev => ({
+      ...prev,
+      autopilot: {
+        ...prev.autopilot,
+        targetBoards: value,
       }
     }))
   }
@@ -305,6 +355,86 @@ export function KeysManager({ isOpen, onClose, onSave }: KeysManagerProps) {
               rows={4}
               className="text-xs bg-[#0b0909] border-white/10 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/40"
             />
+            <Input
+              type="text"
+              placeholder="Target startup boards (Greenhouse / Lever / Ashby URLs, comma-separated)"
+              value={keys.autopilot?.targetBoards || ''}
+              onChange={(e) => updateTargetBoards(e.target.value)}
+              className="text-xs bg-[#0b0909] border-white/10 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/40"
+            />
+          </div>
+
+          {/* GitHub Automation (Ship Code -> Ship Distribution & Repo-Aware Research) */}
+          <div className="space-y-3 p-4 rounded-xl bg-white/[0.02] border border-white/10">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <SiGithub className="h-4 w-4 text-red-400" />
+                <h3 className="font-medium text-white">GitHub Autopilot (Optional)</h3>
+                <Badge variant="secondary" className="bg-white/10 text-zinc-300 border-white/10">
+                  Ship &amp; Digest
+                </Badge>
+              </div>
+              <GitBranch className="h-3.5 w-3.5 text-zinc-500" />
+            </div>
+            <p className="text-xs text-zinc-500">
+              Set your default repo for 1-click changelogs &amp; LinkedIn/X posts, watched repos for Morning Briefings, and an optional GitHub PAT for private repos or issue creation.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                type="text"
+                placeholder="Default repo (e.g. abhinxvz/rageAI)"
+                value={keys.github?.defaultRepo || ''}
+                onChange={(e) => updateGithub({ defaultRepo: e.target.value })}
+                className="font-mono text-xs bg-[#0b0909] border-white/10 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/40"
+              />
+              <Input
+                type="password"
+                placeholder="GitHub PAT (ghp_... optional)"
+                value={keys.github?.token || ''}
+                onChange={(e) => updateGithub({ token: e.target.value })}
+                className="font-mono text-xs bg-[#0b0909] border-white/10 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/40"
+              />
+            </div>
+            <Input
+              type="text"
+              placeholder="Watched repos for Morning Brief (comma-separated, e.g. vercel/next.js, langchain-ai/langgraphjs)"
+              value={keys.github?.watchedRepos || ''}
+              onChange={(e) => updateGithub({ watchedRepos: e.target.value })}
+              className="font-mono text-xs bg-[#0b0909] border-white/10 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/40"
+            />
+          </div>
+
+          {/* Notion Database Sync */}
+          <div className="space-y-3 p-4 rounded-xl bg-white/[0.02] border border-white/10">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <SiNotion className="h-4 w-4 text-zinc-200" />
+                <h3 className="font-medium text-white">Notion Tracker Sync (Optional)</h3>
+                <Badge variant="secondary" className="bg-white/10 text-zinc-300 border-white/10">
+                  BYOK
+                </Badge>
+              </div>
+              <Database className="h-3.5 w-3.5 text-zinc-500" />
+            </div>
+            <p className="text-xs text-zinc-500">
+              Log matched jobs, tailored outreach pitches, and release changelogs straight into a shared Notion database.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                type="password"
+                placeholder="Notion Integration Token (ntn_... / secret_...)"
+                value={keys.notion?.token || ''}
+                onChange={(e) => updateNotion({ token: e.target.value })}
+                className="font-mono text-xs bg-[#0b0909] border-white/10 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/40"
+              />
+              <Input
+                type="text"
+                placeholder="Notion Database ID or URL"
+                value={keys.notion?.databaseId || ''}
+                onChange={(e) => updateNotion({ databaseId: e.target.value })}
+                className="font-mono text-xs bg-[#0b0909] border-white/10 text-white placeholder:text-zinc-600 focus-visible:ring-red-500/40"
+              />
+            </div>
           </div>
 
           {/* Save Button */}

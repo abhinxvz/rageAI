@@ -1,24 +1,24 @@
 import React from 'react';
-import { Sun, Youtube, Github, Briefcase } from 'lucide-react';
+import { Sun, Youtube, Rocket, Briefcase } from 'lucide-react';
 import Image from 'next/image';
 
 const PromptSuggestions = ({ onSuggestionClick }: { onSuggestionClick: (content: string) => void }) => {
     const SUGGESTIONS = [
         {
-            text: "Scrape best jobs for my resume, draft Gmail outreach, save to Docs & alert Discord",
+            text: "Scrape live startup jobs (Greenhouse/Lever/Ashby/RemoteOK), research their GitHub orgs, draft repo-aware Gmail outreach & log to Notion/Docs",
             icon: Briefcase,
         },
         {
-            text: "Give me my Morning Briefing from Calendar, Gmail & news",
+            text: "Run Ship Code -> Ship Distribution on vercel/next.js: draft Changelog, LinkedIn build-in-public post & X thread from recent PRs",
+            icon: Rocket,
+        },
+        {
+            text: "Give me my Morning Command Brief from Calendar, Gmail, watched GitHub releases & AI news",
             icon: Sun,
         },
         {
-            text: "Summarize a YouTube video and turn key takeaways into notes",
+            text: "Summarize a YouTube keynote and turn timestamped takeaways into Notion/Google Docs notes",
             icon: Youtube,
-        },
-        {
-            text: "Inspect vercel/next.js latest releases and open issues",
-            icon: Github,
         },
     ];
 

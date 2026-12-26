@@ -18,6 +18,8 @@ import {
   Webhook,
   RefreshCw,
   Briefcase,
+  Rocket,
+  Clock,
 } from "lucide-react"
 import {
   SiGooglegemini,
@@ -28,6 +30,8 @@ import {
   SiGoogledocs,
   SiYoutube,
   SiGithub,
+  SiNotion,
+  SiDiscord,
 } from "react-icons/si"
 import { RageLogo } from "@/components/rage-logo"
 import { TextHoverEffect } from "@/components/ui/text-hover-effect"
@@ -44,39 +48,45 @@ import {
 const CAPABILITIES = [
   {
     id: "jobs",
-    label: "Job Match & Outreach",
-    detail: "Scrape live roles for your resume, save a Docs brief, draft Gmail outreach, schedule follow-ups & alert Discord.",
-    prompt: "Scrape best AI engineer jobs for my resume, draft outreach & push to Discord.",
+    label: "Repo-Aware Job Hunter",
+    detail:
+      "Scrape Greenhouse, Lever, Ashby & RemoteOK, research company GitHub repos, log to Notion/Docs, draft Gmail outreach & book follow-ups.",
+    prompt: "Run Repo-Aware Startup Job Hunter, research their GitHub orgs & log to Notion.",
+    highlightTiles: ["GitHub", "Notion", "Gmail", "Calendar"],
+  },
+  {
+    id: "ship",
+    label: "Ship Code → Distribution",
+    badge: "new",
+    detail:
+      "Inspect recent GitHub commits, PRs & releases to generate Notion/Docs changelogs, LinkedIn/X posts & Discord updates in one click.",
+    prompt: "Run Ship Code -> Ship Distribution on my repo and push digest to Discord.",
+    highlightTiles: ["GitHub", "Notion", "Discord", "Docs"],
+  },
+  {
+    id: "autopilot",
+    label: "Scheduled Autopilot",
+    detail:
+      "Trigger daily Morning Command Briefs & job radars via Smart Tier routing and push straight to Discord, Slack & Notion.",
+    prompt: "Trigger daily Morning Command Brief via /api/automations/cron.",
+    highlightTiles: ["Gemini", "Nemotron", "Discord", "Calendar"],
+  },
+  {
+    id: "gmail",
+    label: "Gmail & Calendar Sync",
+    badge: "on demand",
+    detail:
+      "Selectively authorize Google scopes to summarize unread threads, draft replies, and schedule follow-ups with Google Meet.",
+    prompt: "Summarize unread emails and book a 30-min sync tomorrow afternoon.",
     highlightTiles: ["Gmail", "Calendar", "Docs"],
   },
   {
     id: "chat",
-    label: "Workspace Chat",
-    detail: "Switch freely between Gemini 3.8 Flash, NVIDIA Nemotron 3.5, and OpenAI GPT-5 with auto-failover.",
-    prompt: "Compare our Q4 launch notes with last week's sprint summary.",
+    label: "Multi-Model & Versus",
+    detail:
+      "Switch freely or compare side-by-side across Gemini 3.8 Flash, NVIDIA Nemotron 3.5, and OpenAI GPT-5 with auto-failover.",
+    prompt: "Compare Gemini 3.8 Flash against Nemotron 3.5 Super 120B in Versus mode.",
     highlightTiles: ["Gemini", "Nemotron", "ChatGPT"],
-  },
-  {
-    id: "gmail",
-    label: "Gmail Triage",
-    badge: "on demand",
-    detail: "Summarize unread threads, search your inbox, and draft outreach or replies before sending.",
-    prompt: "Summarize unread emails from design@ and draft a concise reply.",
-    highlightTiles: ["Gmail", "Gemini"],
-  },
-  {
-    id: "calendar",
-    label: "Calendar Sync",
-    detail: "Check availability, schedule interviews or follow-ups with Google Meet, and update times.",
-    prompt: "Find a free 30-min slot tomorrow afternoon and book Project Sync.",
-    highlightTiles: ["Calendar", "Nemotron"],
-  },
-  {
-    id: "docs",
-    label: "Docs & Web Intel",
-    detail: "Create Google Docs, summarize YouTube videos, inspect GitHub repos, and read any URL.",
-    prompt: "Summarize this YouTube talk and create a clean Google Doc brief.",
-    highlightTiles: ["Docs", "ChatGPT"],
   },
 ]
 
@@ -84,6 +94,12 @@ const INTEGRATION_TOP_ROW = [
   { name: "Gemini", tag: "Free", icon: SiGooglegemini },
   { name: "Nemotron", tag: "Free", icon: SiNvidia },
   { name: "ChatGPT", tag: "BYOK", icon: SiOpenai },
+]
+
+const INTEGRATION_MID_ROW = [
+  { name: "GitHub", tag: "Octokit", icon: SiGithub },
+  { name: "Notion", tag: "Tracker", icon: SiNotion },
+  { name: "Discord", tag: "Webhook", icon: SiDiscord },
 ]
 
 const INTEGRATION_BOTTOM_ROW = [
@@ -94,6 +110,80 @@ const INTEGRATION_BOTTOM_ROW = [
 
 const WORKFLOW_SCENARIOS = [
   {
+    id: "jobs",
+    label: "Job Hunter",
+    icon: Briefcase,
+    model: "Gemini 3.8 Flash",
+    prompt:
+      "Hey @RageAI scrape Ashby, Greenhouse & RemoteOK for my resume, research each company's GitHub org, log to Notion & draft Gmail outreach.",
+    toolTrace: "Ashby + GitHub Org Intel (520ms) • Notion & Gmail updated",
+    toolsUsed: [
+      "scrape_jobs",
+      "research_company_github",
+      "notion_log_entry",
+      "gmail_create_draft",
+      "send_webhook_notification",
+    ],
+    response:
+      "Matched 5 high-fit roles (94% top match), inspected their public GitHub repos & open issues, logged pitches to Notion, drafted repo-aware Gmail outreach, and alerted Discord.",
+  },
+  {
+    id: "ship",
+    label: "Ship Update",
+    icon: Rocket,
+    model: "Nemotron 3.5 Super",
+    prompt:
+      "Hey @RageAI inspect recent commits and merged PRs on my GitHub repo, log a Changelog to Notion, and draft LinkedIn + X launch posts.",
+    toolTrace: "GitHub digest (340ms) • Notion logged • Discord notified",
+    toolsUsed: [
+      "github_release_digest",
+      "notion_log_entry",
+      "send_webhook_notification",
+    ],
+    response:
+      "Logged v1.5.0 release notes in your Notion Changelog, generated a build-in-public LinkedIn post + 3-part X thread, and pushed the release digest to Discord.",
+  },
+  {
+    id: "autopilot",
+    label: "Autopilot Cron",
+    icon: Clock,
+    model: "Gemini 3.5 Flash-Lite",
+    prompt:
+      "POST /api/automations/cron → Run daily Morning Command Brief across Calendar, Gmail, watched GitHub releases & AI news.",
+    toolTrace: "Smart Tier routed • Auto-Failover Ready • Pushed to Slack",
+    toolsUsed: [
+      "google_calendar_get_events",
+      "gmail_search",
+      "github_release_digest",
+      "send_webhook_notification",
+    ],
+    response:
+      "Executed scheduled 8:30 AM brief using Smart Tier routing: summarized 2 meetings, 3 priority unread threads, 2 watched repo releases, and delivered straight to Slack.",
+  },
+  {
+    id: "notion",
+    label: "Notion Sync",
+    icon: SiNotion,
+    model: "Gemini 3.8 Flash",
+    prompt:
+      "Hey @RageAI summarize this YouTube keynote and log structured action items straight into my Notion workspace database.",
+    toolTrace: "Transcript extracted • Notion page created (280ms)",
+    toolsUsed: ["youtube_transcript", "notion_log_entry"],
+    response:
+      "Extracted timestamped takeaways and automatically mapped Title, Status, URL, and Notes into your Notion database.",
+  },
+  {
+    id: "github",
+    label: "GitHub Intel",
+    icon: SiGithub,
+    model: "Nemotron 3.5 Super",
+    prompt: "Hey @RageAI research vercel/next.js top repos, latest releases, and active open issues.",
+    toolTrace: "Octokit org & repo scan • 5 releases & 6 issues (240ms)",
+    toolsUsed: ["research_company_github", "github_repo_inspector"],
+    response:
+      "Compiled active engineering areas, recent release tags, and open issue links so your outreach or prep brief references real code.",
+  },
+  {
     id: "calendar",
     label: "Calendar",
     icon: SiGooglecalendar,
@@ -101,7 +191,7 @@ const WORKFLOW_SCENARIOS = [
     prompt:
       "Hey @RageAI check my calendar for tomorrow afternoon and draft a 3 PM meeting invite with Sarah.",
     toolTrace: "Calendar checked • 3:00 PM IST is free",
-    toolsUsed: ["calendar_get_events", "calendar_create_event"],
+    toolsUsed: ["google_calendar_get_events", "google_calendar_create_event"],
     response:
       "I've prepared the event Project Sync for tomorrow 3:00–3:30 PM with Google Meet attached. Does this look good?",
   },
@@ -109,35 +199,12 @@ const WORKFLOW_SCENARIOS = [
     id: "gmail",
     label: "Gmail",
     icon: SiGmail,
-    model: "Nemotron 3.5 Super",
+    model: "GPT-5 Chat",
     prompt: "Hey @RageAI find the latest invoice from Acme Cloud and draft a confirmation reply.",
     toolTrace: "Gmail searched • 1 thread matched",
     toolsUsed: ["gmail_search", "gmail_create_draft"],
     response:
       "Found Invoice #4082 ($149.00, due Friday). Saved a polite confirmation draft in Gmail for your review.",
-  },
-  {
-    id: "docs",
-    label: "Docs",
-    icon: SiGoogledocs,
-    model: "GPT-5 Chat",
-    prompt:
-      "Hey @RageAI create a Google Doc titled Q4 Release Checklist with engineering and QA sections.",
-    toolTrace: "Google Doc created • 3 sections formatted",
-    toolsUsed: ["docs_create_document", "docs_format_document"],
-    response:
-      "Created Q4 Release Checklist in your Drive with structured headings and checkboxes. Want me to share it?",
-  },
-  {
-    id: "search",
-    label: "Web Search",
-    icon: Globe,
-    model: "Gemini 3.5 Flash-Lite",
-    prompt: "Hey @RageAI look up NVIDIA NIM free-tier quotas and summarize what's included.",
-    toolTrace: "Tavily web search • 5 sources synthesized",
-    toolsUsed: ["tavily_search", "read_webpage"],
-    response:
-      "Summarized current NVIDIA NIM free developer quotas, supported Nemotron 3.5 endpoints, and API base URL details.",
   },
   {
     id: "youtube",
@@ -150,90 +217,49 @@ const WORKFLOW_SCENARIOS = [
     response:
       "Extracted timestamped key takeaways from the 42-min keynote and posted the formatted digest to your Discord channel.",
   },
-  {
-    id: "jobs",
-    label: "Job Matcher",
-    icon: Briefcase,
-    model: "Gemini 3.8 Flash",
-    prompt:
-      "Hey @RageAI scrape best AI engineer jobs for my resume, draft outreach mail, save to Docs & push to Discord.",
-    toolTrace: "Jobs scraped (410ms) • Docs & Discord updated",
-    toolsUsed: [
-      "scrape_jobs",
-      "google_docs_create_document",
-      "gmail_create_draft",
-      "google_calendar_create_event",
-      "send_webhook_notification",
-    ],
-    response:
-      "Matched 5 top remote roles (94% top fit). Saved your tailored Job Brief in Docs, drafted 2 Gmail outreach emails, scheduled a Friday follow-up, and posted the digest to Discord.",
-  },
-  {
-    id: "briefing",
-    label: "Morning Briefing",
-    icon: Sun,
-    model: "Gemini 3.8 Flash",
-    prompt:
-      "Hey @RageAI give me my Morning Briefing from Calendar, Gmail, and top AI headlines.",
-    toolTrace: "Calendar (180ms) • Gmail (310ms) • Web (290ms)",
-    toolsUsed: ["google_calendar_get_events", "gmail_search", "tavily_search"],
-    response:
-      "You have 2 meetings today (11:00 AM Design Sync, 3:00 PM Sprint Review), 3 priority unread threads, and 5 AI release updates ready to push to Discord.",
-  },
-  {
-    id: "github",
-    label: "GitHub",
-    icon: SiGithub,
-    model: "Nemotron 3.5 Super",
-    prompt: "Hey @RageAI inspect vercel/next.js latest releases and open issues.",
-    toolTrace: "GitHub inspected • 5 releases & 8 issues (240ms)",
-    toolsUsed: ["github_repo_inspector"],
-    response:
-      "Compiled a crisp changelog summary for the latest Next.js releases along with top active issues—openable in Artifact Preview.",
-  },
 ]
 
 const POWER_SUITE = [
   {
-    title: "Resume Job Scraper & Outreach",
-    accent: "Scrape, match & apply",
+    title: "Repo-Aware Startup Job Hunter",
+    accent: "Ashby • Greenhouse • GitHub",
     description:
-      "Scrape live jobs matching your resume, save a tailored brief to Docs, draft Gmail outreach, schedule follow-ups, and alert Discord.",
+      "Scrapes Ashby, Greenhouse, Lever & RemoteOK, inspects target companies' GitHub repos & open issues, logs to Notion/Docs, drafts Gmail outreach & books Calendar follow-ups.",
     icon: Briefcase,
   },
   {
-    title: "Morning Briefing",
-    accent: "1-click daily digest",
+    title: "Ship Code → Ship Distribution",
+    accent: "Commits to LinkedIn & X",
     description:
-      "Pulls today's Calendar events, unread Gmail threads, and live web headlines into a single structured brief.",
-    icon: Sun,
+      "Reads recent GitHub commits, merged PRs & releases via Octokit to auto-draft Notion/Docs changelogs, build-in-public LinkedIn/X posts & Discord alerts.",
+    icon: Rocket,
   },
   {
-    title: "YouTube, URLs & GitHub",
-    accent: "Zero OAuth required",
+    title: "Scheduled Autopilot & Smart Tier",
+    accent: "Headless Cron • Auto-Failover",
     description:
-      "Extract timestamped YouTube transcripts, read any public webpage URL, and inspect GitHub repos, issues & releases.",
-    icon: SiYoutube,
+      "Run daily Morning Briefs or Job Hunter pipelines via /api/automations/cron with Smart Tier routing (Flash-Lite / Bolt) and instant 429 failover.",
+    icon: Clock,
   },
   {
-    title: "Versus & Auto-Failover",
-    accent: "Multi-model resilience",
+    title: "Notion Database Tracker Sync",
+    accent: "Adaptive schema mapping",
     description:
-      "Compare two models side-by-side in parallel or auto-failover seamlessly if a free-tier key hits a rate limit.",
+      "Connect a Notion integration token & database ID once to log matched jobs, outreach pitches, and release changelogs straight into your Notion workspace.",
+    icon: SiNotion,
+  },
+  {
+    title: "Versus & Zero-OAuth Intel",
+    accent: "Side-by-side • Web & YouTube",
+    description:
+      "Compare two models side-by-side in parallel, extract timestamped YouTube transcripts, and read any public webpage safely with SSRF protection.",
     icon: Columns2,
   },
   {
-    title: "Discord & Slack Webhooks",
-    accent: "Channel push alerts",
+    title: "Discord, Slack & Artifact Drawer",
+    accent: "Webhooks • Voice • Preview",
     description:
-      "Paste an incoming webhook URL once and let Rage AI push matched jobs, daily briefings, and alerts to your channels.",
-    icon: Webhook,
-  },
-  {
-    title: "Voice & Artifact Preview",
-    accent: "Dictate, preview & export",
-    description:
-      "Speak commands with browser voice input, render HTML/SVG/Markdown in a preview drawer, and export .md or .ics.",
+      "Push formatted digests to Discord/Slack webhooks, dictate commands with voice input, preview HTML/SVG/Mermaid artifacts & export .md or .ics.",
     icon: PanelRightOpen,
   },
 ]
@@ -284,16 +310,16 @@ const SETUP_STEPS = [
   },
   {
     step: "02",
-    title: "Add Keys, Webhooks & Resume",
+    title: "Add Keys, Repos & Notion",
     description:
-      "Paste free Gemini, NVIDIA NIM, or OpenAI keys—plus optional Discord/Slack webhooks and your resume—stored locally in your browser.",
+      "Paste free Gemini, NVIDIA NIM, or OpenAI keys—plus optional GitHub PAT, Notion tracker, Discord/Slack webhooks & your resume—stored locally in your browser.",
     icon: KeyRound,
   },
   {
     step: "03",
-    title: "Connect & Run Workflows",
+    title: "Launch Playbooks or Cron",
     description:
-      "Toggle Gmail, Calendar, or Docs on demand, then launch Job Match, Morning Briefing, or Versus comparisons in one click.",
+      "Run Repo-Aware Job Hunter, Ship Code → Distribution, Versus comparisons, or scheduled /api/automations/cron briefings in one click.",
     icon: SlidersHorizontal,
   },
 ]
@@ -386,11 +412,11 @@ export default function LandingPage() {
               </span>
             </h1>
             <p className="mx-auto max-w-xl text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Match <span className="text-red-400">live jobs to your resume</span>, automate{" "}
-              <span className="text-red-400">Gmail, Calendar &amp; Docs</span>, summarize{" "}
-              <span className="text-red-400">YouTube &amp; GitHub</span>, and push{" "}
-              <span className="text-red-400">Discord/Slack alerts</span> with free-tier Gemini,
-              NVIDIA Nemotron, or OpenAI keys.
+              Run <span className="text-red-400">repo-aware job hunting</span> across Ashby,
+              Greenhouse &amp; RemoteOK, turn <span className="text-red-400">GitHub releases</span>{" "}
+              into changelogs &amp; LinkedIn/X posts, sync{" "}
+              <span className="text-red-400">Notion, Gmail &amp; Calendar</span>, and push{" "}
+              <span className="text-red-400">scheduled Autopilot briefs</span> to Discord &amp; Slack.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -462,7 +488,7 @@ export default function LandingPage() {
 
               {/* Right Staggered Squircle Tiles */}
               <div className="md:col-span-4 flex flex-col items-center gap-2.5">
-                {[INTEGRATION_TOP_ROW, INTEGRATION_BOTTOM_ROW].map((row, rowIdx) => (
+                {[INTEGRATION_TOP_ROW, INTEGRATION_MID_ROW, INTEGRATION_BOTTOM_ROW].map((row, rowIdx) => (
                   <div key={rowIdx} className="grid grid-cols-3 gap-2.5">
                     {row.map((tile) => {
                       const Icon = tile.icon
@@ -532,12 +558,12 @@ export default function LandingPage() {
             <div className="relative border-l border-white/[0.08] pl-6 pr-2 pt-1 pb-2 flex flex-col justify-between min-h-[270px]">
               <div className="absolute top-0 left-0 h-2.5 w-2.5 bg-rose-400 [clip-path:polygon(0_0,100%_0,0_100%)]" />
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-white">Auto-failover &amp; Versus mode</h3>
+                <h3 className="text-xs font-semibold text-white">Smart Tier &amp; Auto-failover</h3>
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Plug in free-tier <span className="text-red-400">Gemini</span>,{" "}
-                  <span className="text-red-400">Nemotron</span>, or OpenAI keys. Compare models{" "}
-                  <span className="text-red-400">side-by-side</span> or auto-failover seamlessly
-                  if a free tier hits a rate limit.
+                  Route cron runs to fast free-tier <span className="text-red-400">Gemini</span> or{" "}
+                  <span className="text-red-400">Nemotron</span> models, compare{" "}
+                  <span className="text-red-400">side-by-side</span> in Versus mode, or
+                  auto-failover on rate limits.
                 </p>
               </div>
               <div className="pt-8 flex justify-center">
@@ -549,12 +575,12 @@ export default function LandingPage() {
             <div className="relative border-l border-white/[0.08] pl-6 pr-2 pt-1 pb-2 flex flex-col justify-between min-h-[270px]">
               <div className="absolute top-0 left-0 h-2.5 w-2.5 bg-orange-400 [clip-path:polygon(0_0,100%_0,0_100%)]" />
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-white">Zero-OAuth built-in tools</h3>
+                <h3 className="text-xs font-semibold text-white">GitHub, Notion &amp; Cron Autopilot</h3>
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Read webpages, summarize <span className="text-red-400">YouTube transcripts</span>,
-                  inspect <span className="text-red-400">GitHub repos</span>, preview HTML
-                  artifacts, dictate via voice, and push alerts to{" "}
-                  <span className="text-red-400">Discord or Slack</span> webhooks.
+                  Research company <span className="text-red-400">GitHub orgs</span>, ship PR
+                  changelogs &amp; LinkedIn/X drafts, sync <span className="text-red-400">Notion</span>{" "}
+                  trackers, and schedule <span className="text-red-400">Discord or Slack</span>{" "}
+                  autopilot alerts.
                 </p>
               </div>
               <div className="pt-8 flex justify-center">
@@ -679,8 +705,12 @@ export default function LandingPage() {
                 Live tool traces
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#120e0e] px-3 py-1">
-                <Mic className="h-3 w-3 text-red-400" />
-                Voice commands
+                <Clock className="h-3 w-3 text-red-400" />
+                Scheduled cron
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#120e0e] px-3 py-1">
+                <Webhook className="h-3 w-3 text-red-400" />
+                Discord &amp; Slack
               </span>
             </div>
           </div>
@@ -824,13 +854,13 @@ export default function LandingPage() {
             </h2>
             <p className="text-xs sm:text-[13px] text-zinc-300 leading-relaxed max-w-xl">
               Built for fast-moving builders, Rage AI turns{" "}
-              <span className="text-red-500">natural language</span> into{" "}
-              <span className="text-red-500">resume-matched jobs</span>,{" "}
-              <span className="text-red-500">workspace execution</span>, and{" "}
-              <span className="text-red-500">multi-model intelligence</span>. Connect minimal
+              <span className="text-red-500">natural language</span> and{" "}
+              <span className="text-red-500">GitHub commits</span> into{" "}
+              <span className="text-red-500">repo-aware job outreach</span>,{" "}
+              <span className="text-red-500">Notion &amp; Workspace execution</span>, and{" "}
+              <span className="text-red-500">scheduled Autopilot briefs</span>. Connect minimal
               Google OAuth scopes on demand, bring free-tier Gemini or NVIDIA NIM keys, and keep
-              complete control over every outreach draft, calendar invite, doc, and webhook in your
-              browser.
+              complete control over every outreach draft, changelog, calendar invite, and webhook.
             </p>
           </div>
 

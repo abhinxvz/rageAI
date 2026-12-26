@@ -139,6 +139,9 @@ export default function ChatInterface({ threadId }: { threadId?: string }) {
         if (fallbackApiKey) headers["x-fallback-api-key"] = fallbackApiKey
         if (keys.webhooks?.discord) headers["x-discord-webhook"] = keys.webhooks.discord
         if (keys.webhooks?.slack) headers["x-slack-webhook"] = keys.webhooks.slack
+        if (keys.github?.token) headers["x-github-token"] = keys.github.token
+        if (keys.notion?.token) headers["x-notion-token"] = keys.notion.token
+        if (keys.notion?.databaseId) headers["x-notion-database-id"] = keys.notion.databaseId
 
         const resumeProfile = keys.resume?.text?.trim()
             ? `${keys.resume.targetRole ? `Target Role: ${keys.resume.targetRole}\n` : ''}${keys.resume.text.trim()}`

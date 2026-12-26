@@ -17,6 +17,18 @@ export interface APIKeys {
     fileName?: string
     targetRole?: string
   }
+  github?: {
+    token?: string
+    defaultRepo?: string
+    watchedRepos?: string
+  }
+  notion?: {
+    token?: string
+    databaseId?: string
+  }
+  autopilot?: {
+    targetBoards?: string
+  }
 }
 
 const API_KEYS_STORAGE_KEY = 'rage-ai-api-keys'
@@ -38,6 +50,7 @@ export function setAPIKeys(keys: APIKeys): void {
 
   try {
     localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify(keys))
+    window.dispatchEvent(new Event('rage-api-keys-updated'))
   } catch (error) {
     console.error('Error saving API keys to localStorage:', error)
   }

@@ -23,7 +23,11 @@ export function useAPIKeys() {
     }
 
     window.addEventListener('storage', handleStorageChange)
-    return () => window.removeEventListener('storage', handleStorageChange)
+    window.addEventListener('rage-api-keys-updated', handleStorageChange)
+    return () => {
+      window.removeEventListener('storage', handleStorageChange)
+      window.removeEventListener('rage-api-keys-updated', handleStorageChange)
+    }
   }, [])
 
   const openModal = useCallback(() => setIsModalOpen(true), [])

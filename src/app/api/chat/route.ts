@@ -58,6 +58,9 @@ export async function POST(req: NextRequest) {
     const fallbackApiKey = req.headers.get("x-fallback-api-key") || undefined
     const discordWebhook = req.headers.get("x-discord-webhook") || undefined
     const slackWebhook = req.headers.get("x-slack-webhook") || undefined
+    const githubToken = req.headers.get("x-github-token") || undefined
+    const notionToken = req.headers.get("x-notion-token") || undefined
+    const notionDatabaseId = req.headers.get("x-notion-database-id") || undefined
     const streamEvents = req.headers.get("x-stream-events") === "1"
 
     const conversationService = new ConversationService()
@@ -122,6 +125,11 @@ export async function POST(req: NextRequest) {
       webhooks: {
         discord: discordWebhook,
         slack: slackWebhook,
+      },
+      githubToken,
+      notion: {
+        token: notionToken,
+        databaseId: notionDatabaseId,
       },
       resumeText,
       streamEvents,

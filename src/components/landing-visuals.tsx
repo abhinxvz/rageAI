@@ -231,7 +231,7 @@ export function InteroperableStackDiagram() {
         </div>
 
         {/* Dashed Vertical Bus Lines + 4-Tile Isometric Base */}
-        <svg viewBox="0 0 360 190" fill="none" className="-mt-6 w-full max-w-[360px] h-auto">
+        <svg viewBox="0 0 360 205" fill="none" className="-mt-6 w-full max-w-[380px] h-auto">
           {/* Dashed vertical beams */}
           <g stroke="rgba(255,255,255,0.22)" strokeWidth="1" strokeDasharray="3 4">
             <line x1="180" y1="6" x2="180" y2="54" stroke="rgba(239,68,68,0.65)" />
@@ -240,7 +240,7 @@ export function InteroperableStackDiagram() {
             <line x1="180" y1="74" x2="180" y2="124" />
           </g>
 
-          {/* 4 isometric base tiles (Gemini, Nemotron, ChatGPT, Workspace) */}
+          {/* 4 isometric base tiles (Gemini, Nemotron, OpenAI, Autopilot + Apps) */}
           <g stroke="rgba(255,255,255,0.16)" strokeWidth="1" strokeLinejoin="round">
             {/* Top tile */}
             <polygon points="180,46 230,71 180,96 130,71" fill="#140f0f" />
@@ -268,12 +268,17 @@ export function InteroperableStackDiagram() {
           </g>
 
           {/* Subtle Labels on base tiles */}
-          <g fill="rgba(255,255,255,0.55)" fontSize="8" textAnchor="middle" fontFamily="monospace">
+          <g fill="rgba(255,255,255,0.58)" fontSize="7.5" textAnchor="middle" fontFamily="monospace">
             <text x="180" y="74">GEMINI</text>
             <text x="122" y="104">NEMOTRON</text>
             <text x="238" y="104">OPENAI</text>
-            <text x="180" y="134" fill="#fca5a5">WORKSPACE</text>
+            <text x="180" y="134" fill="#fca5a5">GITHUB • NOTION</text>
           </g>
+
+          {/* Subtle bottom bus caption */}
+          <text x="180" y="190" fill="rgba(248,113,113,0.7)" fontSize="7.5" textAnchor="middle" fontFamily="monospace">
+            WORKSPACE • WEBHOOKS • CRON AUTOPILOT
+          </text>
         </svg>
       </div>
     </div>

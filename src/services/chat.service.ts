@@ -29,6 +29,12 @@ import {
     ConfiguredWebhooks,
 } from '@/lib/web-tools'
 import { JobScraperTool } from '@/lib/job-tools'
+import {
+    GitHubReleaseDigestTool,
+    GitHubCompanyResearchTool,
+    GitHubCreateIssueTool,
+} from '@/lib/github-tools'
+import { NotionLogEntryTool } from '@/lib/notion-tools'
 
 interface ChatRequest {
     messages: { role: string; content: string }[]
@@ -38,6 +44,8 @@ interface ChatRequest {
     fallbackModel?: string
     fallbackApiKey?: string
     webhooks?: ConfiguredWebhooks
+    githubToken?: string
+    notion?: { token?: string; databaseId?: string }
     resumeText?: string
     streamEvents?: boolean
     ephemeral?: boolean
@@ -105,7 +113,12 @@ export class ChatService {
         }).filter(Boolean) as BaseMessage[];
     }
 
-    private async getToolsAndAccessConfig(webhooks?: ConfiguredWebhooks, resumeText?: string) {
+    private async getToolsAndAccessConfig(
+        webhooks?: ConfiguredWebhooks,
+        resumeText?: string,
+        githubToken?: string,
+        notion?: { token?: string; databaseId?: string }
+    ) {
         const [gmailAccessToken, calendarAccessToken, docsAccessToken] = await Promise.all([
             this.appPermissionService.getAppAccessToken(this.user.id, 'gmail'),
             this.appPermissionService.getAppAccessToken(this.user.id, 'calendar'),
@@ -123,7 +136,22 @@ export class ChatService {
             new WebPageReaderTool(),
             new YouTubeTranscriptTool(),
             new GitHubInspectorTool(),
+            new GitHubReleaseDigestTool(githubToken),
+            new GitHubCompanyResearchTool(githubToken),
         ]
+
+        if (githubToken?.trim()) {
+            tools.push(new GitHubCreateIssueTool(githubToken.trim()))
+        }
+
+        if (notion?.token?.trim() && notion?.databaseId?.trim()) {
+            tools.push(
+                new NotionLogEntryTool({
+                    token: notion.token.trim(),
+                    databaseId: notion.databaseId.trim(),
+                })
+            )
+        }
 
         if (webhooks?.discord || webhooks?.slack) {
             tools.push(new WebhookPushTool(webhooks))
@@ -189,6 +217,8 @@ export class ChatService {
             docs: Boolean(docsAccessToken),
             discordWebhook: Boolean(webhooks?.discord),
             slackWebhook: Boolean(webhooks?.slack),
+            githubWrite: Boolean(githubToken?.trim()),
+            notion: Boolean(notion?.token?.trim() && notion?.databaseId?.trim()),
         }
 
         const validTools = tools.filter(tool => Boolean(tool && typeof tool === 'object' && tool.name && tool.schema))
@@ -284,6 +314,8 @@ export class ChatService {
             fallbackModel,
             fallbackApiKey,
             webhooks,
+            githubToken,
+            notion,
             resumeText,
             streamEvents = false,
             ephemeral = false,
@@ -293,7 +325,12 @@ export class ChatService {
             throw new Error('API key is required')
         }
 
-        const { tools, accessConfig } = await this.getToolsAndAccessConfig(webhooks, resumeText);
+        const { tools, accessConfig } = await this.getToolsAndAccessConfig(
+            webhooks,
+            resumeText,
+            githubToken,
+            notion
+        );
         const langChainMessages = this.convertMessagesToLangChain(messages);
         const encoder = new TextEncoder();
 

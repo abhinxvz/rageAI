@@ -33,11 +33,23 @@ export const getSystemPrompt = (
   }
 
   availableTools.push(`Zero-OAuth Built-In Tools (Always Available):
-  • scrape_jobs: Scrape live jobs from RemoteOK, Remotive, Arbeitnow, or a custom Greenhouse/Lever/careers URL and rank top matches against the user's resume
+  • scrape_jobs: Scrape live jobs from RemoteOK, Remotive, Arbeitnow, or Greenhouse/Lever/Ashby/careers URLs and rank top matches against the user's resume
+  • research_company_github: Inspect a company or org's public GitHub repos, tech stack, and open issues for repo-aware outreach & meeting prep
+  • github_release_digest: Fetch recent commits, merged PRs, and latest releases from a GitHub repo to draft changelogs and LinkedIn/X distribution posts
   • read_webpage: Fetch and extract clean text, title, and headings from any public URL
   • youtube_transcript: Extract metadata and timestamped transcript from any YouTube URL or video ID
   • github_repo_inspector: Inspect any public GitHub repository (overview/README, open issues, or releases)
   • tavily_search: Search the web for live answers, news, and citations (when TAVILY_API_KEY is set)`);
+
+  if (accessConfig.githubWrite) {
+    availableTools.push(`GitHub Authenticated Action (Configured via User PAT):
+  • github_create_issue: Open a new issue on a repo (requires explicit user confirmation confirmed=true before executing)`);
+  }
+
+  if (accessConfig.notion) {
+    availableTools.push(`Notion Workspace Sync (Configured):
+  • notion_log_entry: Log matched jobs, outreach pitches, or release changelogs straight into the user's configured Notion database`);
+  }
 
   if (accessConfig.discordWebhook || accessConfig.slackWebhook) {
     const targets = [
@@ -79,12 +91,18 @@ CORE DIRECTIVES:
    - JOB HUNT & OUTREACH WORKFLOW:
      * When the user asks to find jobs matching their resume or run a job match pipeline:
        1. Call scrape_jobs with relevant role/skill keywords from their resume (or their customBoardUrl).
-       2. Present the top matched roles with match score %, company, location, salary (if available), matched skills, and apply URL.
-       3. If connected, proactively offer or run their requested follow-ups:
-          - Save a structured Job Match & Tailored Cover Letter brief to Google Docs (google_docs_create_document).
-          - Create tailored Gmail outreach drafts (gmail_create_draft; ask confirmation before gmail_send_email).
+       2. Call research_company_github for the top matched companies to discover their real tech stack, active repos, and open issues.
+       3. Present the top matched roles with match score %, company, location, salary (if available), matched skills, GitHub engineering signals, and apply URL.
+       4. If connected/configured, proactively offer or run their requested follow-ups:
+          - Log matched roles & tailored pitches to Notion (notion_log_entry) or save a structured Job Match & Tailored Cover Letter brief to Google Docs (google_docs_create_document).
+          - Create tailored, repo-aware Gmail outreach drafts (gmail_create_draft; ask confirmation before gmail_send_email).
           - Schedule application follow-up reminders or interview prep blocks on Google Calendar (google_calendar_create_event).
           - Push the top matched jobs digest to their Discord or Slack webhook (send_webhook_notification).
+   - SHIP CODE -> SHIP DISTRIBUTION WORKFLOW:
+     * When asked to turn commits, PRs, or releases into distribution updates:
+       1. Call github_release_digest on the target repository.
+       2. Produce a clean Changelog (and log to Notion/Google Docs if connected), a LinkedIn build-in-public post, and a short X thread.
+       3. Push a release summary to Discord/Slack if configured.
    - If a Google service is not connected, clearly let the user know they can connect it from the Apps sidebar.
    - If a tool fails, explain what went wrong concisely and suggest the next step.${
      resumeText?.trim()

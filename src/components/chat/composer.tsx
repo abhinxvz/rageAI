@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowUp, Briefcase, Columns2, Key, Loader2, Mic, MicOff, Sun } from "lucide-react"
+import { ArrowUp, Briefcase, Columns2, Key, Loader2, Mic, MicOff, Rocket, Sun } from "lucide-react"
 import { Textarea } from "../ui/textarea"
 import { ModelSelector } from "./model-selector"
 import { PillButton } from "../pill-button"
@@ -9,6 +9,7 @@ import { useEffect, useRef, useCallback, useState } from "react"
 import { cn } from "@/lib/utils"
 import { getModelsForKeys } from "@/lib/models"
 import type { APIKeys } from "@/lib/api-keys"
+import { buildAutomationPrompt } from "@/lib/automations"
 
 interface SpeechRecognitionResultEvent {
     results: ArrayLike<ArrayLike<{ transcript: string }>>
@@ -42,14 +43,6 @@ interface ComposerProps {
     keys: APIKeys
     openModal: () => void
     userMessageCount: number
-}
-
-const MORNING_BRIEFING_PROMPT =
-    "Give me my Morning Briefing: check today's Google Calendar events, summarize recent unread Gmail threads, and pull top AI & tech headlines into a structured daily brief."
-
-function buildJobMatchPrompt(targetRole?: string): string {
-    const roleLabel = targetRole?.trim() ? `for "${targetRole.trim()}"` : "matching my resume"
-    return `Scrape the best live jobs ${roleLabel} using scrape_jobs, rank the top matches against my resume with match scores and apply links, then: (1) save a tailored Job Match & Cover Letter brief to Google Docs if connected, (2) create Gmail outreach drafts for the top roles if connected, (3) schedule a follow-up reminder on Google Calendar if connected, and (4) push the top matched jobs digest to my Discord/Slack webhook if configured.`
 }
 
 export function Composer({
@@ -278,7 +271,13 @@ export function Composer({
 
                         <PillButton
                             active={false}
-                            onClick={() => handleSubmit(MORNING_BRIEFING_PROMPT)}
+                            onClick={() =>
+                                handleSubmit(
+                                    buildAutomationPrompt("morning-autopilot", {
+                                        watchedRepos: keys.github?.watchedRepos,
+                                    })
+                                )
+                            }
                             icon={Sun}
                             label="Briefing"
                             disabled={isDisabled}
@@ -291,10 +290,33 @@ export function Composer({
                                     openModal()
                                     return
                                 }
-                                handleSubmit(buildJobMatchPrompt(keys.resume?.targetRole))
+                                handleSubmit(
+                                    buildAutomationPrompt("job-hunter", {
+                                        targetRole: keys.resume?.targetRole,
+                                        targetBoards: keys.autopilot?.targetBoards,
+                                    })
+                                )
                             }}
                             icon={Briefcase}
-                            label="Job Match"
+                            label="Job Hunter"
+                            disabled={isDisabled}
+                        />
+
+                        <PillButton
+                            active={Boolean(keys.github?.defaultRepo?.trim())}
+                            onClick={() => {
+                                if (!keys.github?.defaultRepo?.trim()) {
+                                    openModal()
+                                    return
+                                }
+                                handleSubmit(
+                                    buildAutomationPrompt("ship-distribute", {
+                                        defaultRepo: keys.github?.defaultRepo,
+                                    })
+                                )
+                            }}
+                            icon={Rocket}
+                            label="Ship Update"
                             disabled={isDisabled}
                         />
 

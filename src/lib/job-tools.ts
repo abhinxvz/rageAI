@@ -210,6 +210,29 @@ async function fetchCustomBoardJobs(boardUrl: string): Promise<ScrapedJob[]> {
     }
   }
 
+  // Ashby public board shortcut
+  if (parsed.hostname.includes("ashbyhq.com")) {
+    const slug = parsed.pathname.split("/").filter(Boolean)[0]
+    if (slug) {
+      const ashRes = await fetchWithTimeout(
+        `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(slug)}`
+      )
+      if (ashRes.ok) {
+        const ashJson = (await ashRes.json()) as { jobs?: any[] }
+        return (ashJson.jobs || []).slice(0, 15).map((j) => ({
+          title: String(j.title || ""),
+          company: slug,
+          location: String(j.location || (j.isRemote ? "Remote" : "Unknown")),
+          url: String(j.jobUrl || j.applyUrl || boardUrl),
+          tags: [j.department, j.team, j.employmentType].filter(Boolean).map(String),
+          source: "Ashby",
+          publishedAt: j.publishedAt ? String(j.publishedAt) : undefined,
+          summary: stripHtml(String(j.descriptionPlain || j.descriptionHtml || "")).slice(0, 420),
+        }))
+      }
+    }
+  }
+
   // Generic HTML careers page extraction
   const res = await fetchWithTimeout(parsed.toString())
   if (!res.ok) {
@@ -259,7 +282,7 @@ async function fetchCustomBoardJobs(boardUrl: string): Promise<ScrapedJob[]> {
 export class JobScraperTool extends StructuredTool {
   name = "scrape_jobs"
   description =
-    "Scrape live job openings from RemoteOK, Remotive, Arbeitnow, or a custom Greenhouse/Lever/careers URL and rank the best matches against the user's resume."
+    "Scrape live job openings from RemoteOK, Remotive, Arbeitnow, or specific Greenhouse/Lever/Ashby/careers URLs and rank the best matches against the user's resume."
   schema = z.object({
     query: z
       .string()
@@ -267,7 +290,7 @@ export class JobScraperTool extends StructuredTool {
     customBoardUrl: z
       .string()
       .optional()
-      .describe("Optional specific Greenhouse, Lever, or company careers page URL to scrape"),
+      .describe("Optional Greenhouse, Lever, Ashby, or company careers URL (or comma-separated list of URLs)"),
     limit: z
       .number()
       .optional()
@@ -286,7 +309,15 @@ export class JobScraperTool extends StructuredTool {
     let rawJobs: ScrapedJob[] = []
 
     if (customBoardUrl?.trim()) {
-      rawJobs = await fetchCustomBoardJobs(customBoardUrl.trim())
+      const boardUrls = customBoardUrl
+        .split(/[\n,]+/)
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .slice(0, 5)
+      const boardResults = await Promise.all(
+        boardUrls.map((u) => fetchCustomBoardJobs(u).catch(() => [] as ScrapedJob[]))
+      )
+      rawJobs = boardResults.flat()
     } else {
       const [remoteOk, remotive, arbeitnow] = await Promise.all([
         fetchRemoteOkJobs(query),
